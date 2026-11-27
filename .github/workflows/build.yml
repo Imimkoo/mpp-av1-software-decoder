@@ -71,7 +71,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mpp-av1-software-decoder-youtube-21.30.216-${{ github.run_number }}
-          path: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ github.run_number }}.mpp
+          path: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ env.MPP_VERSION }}.mpp
           if-no-files-found: error
           retention-days: 30
 
@@ -87,7 +87,7 @@ jobs:
             Target YouTube version: 21.30.216.
             Built from official Morphe source commit 10b58e236a6ea07632a94eddf7e866a22336f5e2.
             Select only the Disable video codecs and Spoof video streams patches for this AV1 feature.
-          files: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ github.run_number }}.mpp
+          files: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ env.MPP_VERSION }}.mpp
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
