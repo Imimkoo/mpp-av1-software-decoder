@@ -128,12 +128,13 @@ replace_once(
     }
 
     /**
-     * Called from the YouTube codec-capability check. This is an early positive
-     * capability result only when AV1 was not explicitly disabled and Android
-     * actually exposes a software AV1 decoder.
+     * Called from YouTube's codec capability check. Return an early positive result
+     * only when Morphe's existing Android VR / visionOS AV1 setting is enabled,
+     * Default codec mode is selected, and Android exposes a software AV1 decoder.
      */
     public static boolean overrideSoftwareAv1(String mimeType) {
         if (!MIMETYPE_VIDEO_AV1.equalsIgnoreCase(mimeType)
+                || !Settings.SPOOF_VIDEO_STREAMS_AV1.get()
                 || getVideoCodec() != VideoCodec.DEFAULT) {
             return false;
         }
