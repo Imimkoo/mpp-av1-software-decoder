@@ -5,11 +5,14 @@ The script deliberately fails closed when upstream source fingerprints change.
 It does not copy or modify any previous user patch repository.
 """
 from pathlib import Path
+import os
 import sys
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 EXT = ROOT / "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/DisableVideoCodecsPatch.java"
 PATCH = ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/video/codecs/DisableVideoCodecsPatch.kt"
+GRADLE = ROOT / "patches/build.gradle.kts"
+PROPERTIES = ROOT / "gradle.properties"
 
 
 def replace_once(path: Path, old: str, new: str) -> None:
@@ -167,4 +170,22 @@ replace_once(
                 nop""",
 )
 
-print("Software AV1 patch applied successfully.")
+# Give this derivative its own bundle identity and release version.
+metadata = {
+    'name = providers.gradleProperty("patchesName").getOrElse("Morphe Patches")': 'name = "Software AV1 Decoder"',
+    'description = "Patches for Morphe"': 'description = "Software AV1 decoder compatibility for YouTube 21.30.216"',
+    'source = "git@github.com:MorpheApp/morphe-patches.git"': 'source = "https://github.com/Imimkoo/mpp-av1-software-decoder"',
+    'author = "MorpheApp"': 'author = "Imimkoo"',
+    'contact = "na"': 'contact = "https://github.com/Imimkoo/mpp-av1-software-decoder/issues"',
+    'website = "https://morphe.software"': 'website = "https://github.com/Imimkoo/mpp-av1-software-decoder"',
+    'license = "GNU General Public License v3.0, with additional GPL section 7 requirements"': 'license = "GNU General Public License v3.0; upstream Morphe terms apply"',
+}
+for old, new in metadata.items():
+    replace_once(GRADLE, old, new)
+
+version = os.environ.get("MPP_VERSION", "0.1.0")
+if not all(part.isdigit() for part in version.split(".")) or len(version.split(".")) != 3:
+    raise SystemExit(f"Invalid MPP_VERSION: {version}")
+replace_once(PROPERTIES, "version = 2.4.0", f"version = {version}")
+
+print(f"Software AV1 patch applied; custom bundle identity set to {version}.")
