@@ -17,6 +17,7 @@ jobs:
     env:
       UPSTREAM_REPOSITORY: https://github.com/MorpheApp/morphe-patches.git
       UPSTREAM_COMMIT: 10b58e236a6ea07632a94eddf7e866a22336f5e2
+      MPP_VERSION: 0.1.${{ github.run_number }}
       GITHUB_ACTOR: ${{ github.actor }}
       GITHUB_TOKEN: ${{ secrets.MORPHE_GITHUB_TOKEN || github.token }}
 
@@ -25,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -61,8 +62,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/morphe-patches"
           ./gradlew :patches:buildAndroid --no-daemon
-          MPP_FILE="$(find patches/build/libs -maxdepth 1 -type f -name '*.mpp' -print -quit)"
-          test -n "$MPP_FILE"
+          MPP_FILE="patches/build/libs/patches-${MPP_VERSION}.mpp"
           test -s "$MPP_FILE"
           echo "Built MPP: $MPP_FILE"
           ls -lh "$MPP_FILE"
@@ -70,8 +70,8 @@ jobs:
       - name: Upload MPP build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mpp-av1-software-decoder-youtube-21.30.216
-          path: ${{ runner.temp }}/morphe-patches/patches/build/libs/*.mpp
+          name: mpp-av1-software-decoder-youtube-21.30.216-${{ github.run_number }}
+          path: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ github.run_number }}.mpp
           if-no-files-found: error
           retention-days: 30
 
@@ -79,16 +79,37 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: Software AV1 decoder v0.1.${{ github.run_number }}
+          tag_name: v${{ env.MPP_VERSION }}
+          name: Software AV1 Decoder v${{ env.MPP_VERSION }}
           target_commitish: ${{ github.sha }}
           body: |
-            Morphe patch bundle with guarded Android software AV1 decoder compatibility.
+            Independent Morphe patch bundle with guarded Android software AV1 decoder compatibility.
             Target YouTube version: 21.30.216.
             Built from official Morphe source commit 10b58e236a6ea07632a94eddf7e866a22336f5e2.
-          files: ${{ runner.temp }}/morphe-patches/patches/build/libs/*.mpp
+            Select only the Disable video codecs and Spoof video streams patches for this AV1 feature.
+          files: ${{ runner.temp }}/morphe-patches/patches/build/libs/patches-${{ github.run_number }}.mpp
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Publish the Morphe Manager source manifest
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET_NAME="patches-${MPP_VERSION}.mpp"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${MPP_VERSION}/${ASSET_NAME}"
+          jq -n \
+            --arg created_at "$(date -u +'%Y-%m-%dT%H:%M:%S')" \
+            --arg description "Software AV1 decoder compatibility for YouTube 21.30.216" \
+            --arg download_url "$DOWNLOAD_URL" \
+            --arg version "$MPP_VERSION" \
+            '{created_at:$created_at,description:$description,download_url:$download_url,version:$version}' \
+            > "$GITHUB_WORKSPACE/patches-bundle.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore: update patch bundle metadata [skip ci]"
+          git push origin HEAD:main
