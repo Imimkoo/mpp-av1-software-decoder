@@ -1,0 +1,10 @@
+This repository builds from the official Morphe patches source:
+https://github.com/MorpheApp/morphe-patches
+
+Morphe patches are licensed under GNU GPL v3.0 with additional GPL section 7 requirements.
+The authoritative license and NOTICE files are retained in the upstream source checkout used for every build.
+
+The software AV1 decoder discovery strategy is informed by the published project:
+https://github.com/stxlvn/exteragram-av1-sw-decoder
+
+No source code from the prior user repository Imimkoo/morphe-patches is included or reused.
